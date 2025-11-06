@@ -266,12 +266,49 @@ app.get('/api/getwatchlist', async (req, res) => {
 
 app.get('/api/searchStock', async (req, res) => {
   const ticker = req.query.ticker;
+  
+  if (!ticker) {
+    return res.status(400).send({ message: 'Ticker parameter is required' });
+  }
+  
+  if (!process.env.FINNHUB_API_KEY) {
+    console.error('FINNHUB_API_KEY is not set');
+    return res.status(500).send({ message: 'Server configuration error: API key missing' });
+  }
+  
   const apiUrl = `https://finnhub.io/api/v1/stock/profile2?symbol=${ticker}&token=${process.env.FINNHUB_API_KEY}`;
   try {
     const response = await axios.get(apiUrl);
-    res.json(response.data)
+    
+    // Check if response is empty or has an error
+    if (!response.data || Object.keys(response.data).length === 0) {
+      return res.status(404).send({ message: 'No data found for this ticker. It may not be available in your Finnhub plan.' });
+    }
+    
+    // Check if Finnhub returned an error in the response
+    if (response.data.error) {
+      return res.status(403).send({ 
+        message: 'Access denied to this resource', 
+        error: response.data.error 
+      });
+    }
+    
+    res.json(response.data);
   } catch (error) {
-    res.status(500).send('Error occurred while fetching stock data');
+    console.error('Error fetching stock data from Finnhub:', error.response?.data || error.message);
+    
+    // Handle specific Finnhub error responses
+    if (error.response?.data?.error) {
+      return res.status(403).send({ 
+        message: 'Access denied to this resource', 
+        error: error.response.data.error 
+      });
+    }
+    
+    res.status(500).send({ 
+      message: 'Error occurred while fetching stock data', 
+      error: error.response?.data || error.message 
+    });
   }
 });
 
@@ -438,13 +475,54 @@ app.get('/api/searchHour', async (req, res) => {
 });
 
 app.get('/api/getautocomplete', async (req, res) => {
-  const { term } = req.query;
+  const { term, usOnly } = req.query;
 
-  apiUrl = `https://finnhub.io/api/v1/search?q=${term}&token=${process.env.FINNHUB_API_KEY}`;
+  const apiUrl = `https://finnhub.io/api/v1/search?q=${term}&token=${process.env.FINNHUB_API_KEY}`;
 
-  const response = await axios.get(apiUrl);
-  res.json(response.data)
-
+  try {
+    const response = await axios.get(apiUrl);
+    
+    // Filter to US stocks only if usOnly parameter is set
+    if (usOnly === 'true' && response.data && response.data.result) {
+      const usStocksOnly = response.data.result.filter(stock => {
+        const symbol = stock.symbol || stock.displaySymbol || '';
+        const description = stock.description || '';
+        
+        // US stocks typically:
+        // 1. Don't have exchange suffixes like .F, .L, .T, .SG, etc.
+        // 2. Are on US exchanges (NASDAQ, NYSE, AMEX)
+        // 3. May have .US suffix for clarity
+        
+        // Exclude international exchange suffixes
+        const internationalSuffixes = ['.F', '.L', '.T', '.SG', '.DU', '.HM', '.MU', '.BE', '.TG', '.SS', '.HK', '.TO', '.V', '.AS'];
+        const hasInternationalSuffix = internationalSuffixes.some(suffix => 
+          symbol.toUpperCase().endsWith(suffix)
+        );
+        
+        if (hasInternationalSuffix) {
+          return false;
+        }
+        
+        // Check if it's explicitly a US exchange
+        const usExchanges = ['NASDAQ', 'NYSE', 'AMEX', 'OTC'];
+        const isUSExchange = usExchanges.some(exchange => 
+          description.toUpperCase().includes(exchange)
+        );
+        
+        // If it has a dot but is not a known international suffix, might be US
+        // If no dot, likely US stock
+        // If explicitly mentions US exchange, include it
+        return isUSExchange || !symbol.includes('.') || symbol.toUpperCase().endsWith('.US');
+      });
+      
+      res.json({ ...response.data, result: usStocksOnly });
+    } else {
+      res.json(response.data);
+    }
+  } catch (error) {
+    console.error('Error fetching autocomplete:', error.response?.data || error.message);
+    res.status(500).send({ message: 'Error fetching autocomplete results' });
+  }
 }); 
 
 const path = require("path");
