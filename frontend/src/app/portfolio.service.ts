@@ -7,7 +7,9 @@ import { catchError, tap } from 'rxjs/operators';
   providedIn: 'root'
 })
 export class PortfolioService {
-  private baseUrl = "https://stock-app-875463449887.us-central1.run.app/api";  
+  private baseUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+    ? `${window.location.protocol}//${window.location.hostname}:8080/api`
+    : "https://stock-app-875463449887.us-central1.run.app/api";  
 
   private walletSource = new BehaviorSubject<number>(25000);
   currentWallet = this.walletSource.asObservable();

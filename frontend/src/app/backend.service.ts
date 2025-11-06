@@ -13,7 +13,9 @@ interface AutocompleteItem {
   providedIn: 'root'
 })
 export class BackendService {
-  private baseUrl = "https://stock-app-875463449887.us-central1.run.app/api";
+  private baseUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+    ? `${window.location.protocol}//${window.location.hostname}:8080/api`
+    : "https://stock-app-875463449887.us-central1.run.app/api";
 
   constructor(private http: HttpClient) {}
 
@@ -76,9 +78,13 @@ export class BackendService {
     return this.http.get(`${this.baseUrl}/searchHour?ticker=${encodeURIComponent(ticker)}`);
   }
 
-  getautocomplete(term: string): Observable<AutocompleteItem[]> {
+  getautocomplete(term: string, usStocksOnly: boolean = true): Observable<AutocompleteItem[]> {
+    let params = new HttpParams().set('term', term);
+    if (usStocksOnly) {
+      params = params.set('usOnly', 'true');
+    }
     return this.http.get<any>(`${this.baseUrl}/getautocomplete`, { 
-      params: new HttpParams().set('term', term) 
+      params: params
     }).pipe(
       map(response => {
         return response.result.map((item: any) => ({

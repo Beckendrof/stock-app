@@ -7,7 +7,9 @@ import { tap, catchError } from 'rxjs/operators';
   providedIn: 'root'
 })
 export class WatchlistService {
-  private baseUrl = "https://stock-app-875463449887.us-central1.run.app/api";  
+  private baseUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
+    ? `${window.location.protocol}//${window.location.hostname}:8080/api`
+    : "https://stock-app-875463449887.us-central1.run.app/api";  
 
   private watchlistSource = new BehaviorSubject<any[]>([]);
   currentWatchlist = this.watchlistSource.asObservable();
