@@ -15,6 +15,21 @@
   <div class="row justify-content-center">
     <div class="col-md-6">
       <div class="text-center h2" style="margin-top: 0.5em;">STOCK SEARCH</div>
+      
+      <!-- API Plan Warning -->
+      <div class="alert alert-info alert-dismissible fade show mt-3 text-center" role="alert" style="font-size: 0.9em;">
+        <strong>Note:</strong> Stock data is provided by Finnhub API. Access to international stocks requires a paid Finnhub subscription. 
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>
+      
+      <!-- US Stocks Only Toggle -->
+      <div class="form-check form-switch d-flex justify-content-center mt-2 mb-3">
+        <input class="form-check-input" type="checkbox" id="usStocksOnly" [(ngModel)]="usStocksOnly" (change)="onFilterChange()" name="usStocksOnly">
+        <label class="form-check-label ms-2" for="usStocksOnly">
+          <strong>US Stocks Only</strong> (Recommended for free plan)
+        </label>
+      </div>
+      
       <form class="d-flex align-items-center box justify-content-center mt-4" #searchform="ngForm" (ngSubmit)="onSubmit(searchform.value)" novalidate>
         <div class="search-box d-flex rounded-pill border-3 col-md-8 col-12">
 

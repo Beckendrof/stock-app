@@ -28,6 +28,7 @@ export class SearchFormComponent implements OnInit {
   @ViewChild('searchform') searchform!: NgForm;
   isLoading: boolean = false;
   showAutocomplete: boolean = false;
+  usStocksOnly: boolean = true; // Default to US stocks only
 
   //Change
   symbols: any;
@@ -66,7 +67,7 @@ export class SearchFormComponent implements OnInit {
     this.searchSubject.pipe(
       debounceTime(1000), // Wait for 1 second after user stops typing
       switchMap((query: string) => {
-        return this.backService.getautocomplete(query).pipe(
+        return this.backService.getautocomplete(query, this.usStocksOnly).pipe(
           catchError(error => {
             console.error('Error fetching autocomplete:', error);
             return of([]); // Return empty array in case of error
@@ -89,6 +90,13 @@ export class SearchFormComponent implements OnInit {
     this.searchSubject.next(event.target.value);
   }
 
+  onFilterChange(): void {
+    // When filter changes, trigger a new search with the current input
+    if (this.stockTicker) {
+      this.searchSubject.next(this.stockTicker);
+    }
+  }
+
   onOptionSelected(event: MatAutocompleteSelectedEvent): void {
       // Get the selected option value
     const selectedValue = event.option.value;
@@ -96,11 +104,14 @@ export class SearchFormComponent implements OnInit {
     // Split the selected string at '|'
     const splitValues = selectedValue.split('|');
 
-    // Get the first value after splitting
+    // Get the first value after splitting (the ticker symbol)
     const firstValue = splitValues[0].trim();
-    this.searchform.value.stockTicker = firstValue
-
-    this.onSubmit(this.searchform.value);
+    
+    // Update the form control value
+    this.stockTicker = firstValue;
+    
+    // Submit with the extracted ticker
+    this.onSubmit({ stockTicker: firstValue });
   }
 
   clearForm() {
@@ -168,9 +179,17 @@ export class SearchFormComponent implements OnInit {
               // }
 
             },
-            error: () => {
+            error: (error) => {
               this.showError = true;
-              this.errorMessage = "Failed to load price data.";
+              // Extract error message from response if available
+              if (error?.error?.message) {
+                this.errorMessage = error.error.message;
+              } else if (error?.error?.error) {
+                this.errorMessage = `Failed to load price data: ${error.error.error}`;
+              } else {
+                this.errorMessage = "Failed to load price data. Please try again.";
+              }
+              console.error('Error fetching price data:', error);
               this.isLoading = false; // Stop loading due to error
             }
           });
@@ -178,9 +197,17 @@ export class SearchFormComponent implements OnInit {
           this.backService.updateTicker(formValue.stockTicker);
         }
       },
-      error: () => {
+      error: (error) => {
         this.showError = true;
-        this.errorMessage = "Failed to load stock data.";
+        // Extract error message from response if available
+        if (error?.error?.message) {
+          this.errorMessage = error.error.message;
+        } else if (error?.error?.error) {
+          this.errorMessage = `Failed to load stock data: ${error.error.error}`;
+        } else {
+          this.errorMessage = "Failed to load stock data. Please try a different ticker.";
+        }
+        console.error('Error fetching stock data:', error);
         this.isLoading = false; // Stop loading due to error
       }
     });
