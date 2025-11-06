@@ -20,7 +20,6 @@ env.yaml  # Cloud Run/GCP env vars
 .dockerignore
 Dockerfile~
 Dockerfile.old
-docker-compose.yml
 
 # IDEs / Editors
 .vscode/
