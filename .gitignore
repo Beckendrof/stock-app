@@ -19,7 +19,7 @@ env.yaml  # Cloud Run/GCP env vars
 # Docker
 .dockerignore
 Dockerfile~
-Dockerfile.old
+Dockerfile.oldgit commit -m "chore: Update .gitignore to exclude sensitive yml files"
 
 # IDEs / Editors
 .vscode/
